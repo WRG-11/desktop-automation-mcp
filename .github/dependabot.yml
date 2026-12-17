@@ -14,3 +14,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      # The CodeQL init and analyze steps must run the same release, so their
+      # updates land in one pull request instead of two that each fail CI alone.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
