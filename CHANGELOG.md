@@ -7,6 +7,10 @@ All notable user-visible changes are recorded here. This project follows
 
 ### Security
 
+- The `Release provenance` workflow passed the tag input or tag name into a
+  `run` script as text, in a job that can sign attestations. It now goes
+  through an environment variable, and a test rejects the pattern in any
+  workflow.
 - `resolve_coordinate_profile_point` now requires the `observe` permission
   and checks it before opening the file. It required none, so a server with
   no policy at all still read any path a client named: the error told a
