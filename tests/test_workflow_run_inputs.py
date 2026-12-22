@@ -52,6 +52,9 @@ def test_scanner_reads_inline_and_block_scripts_but_not_env():
             "  - run: >-",
             "      echo ${{ github.ref_name }}",
             "  - run: echo ${{ github.head_ref }}",
+            "  - run: |",
+            "      echo done",
+            "    shell: ${{ inputs.d }}",
         ]
     )
     hits = [number for number, line in run_script_lines(sample) if CALLER_CHOSEN.search(line)]
