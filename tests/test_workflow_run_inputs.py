@@ -51,10 +51,11 @@ def test_scanner_reads_inline_and_block_scripts_but_not_env():
             "    shell: ${{ inputs.c }}",
             "  - run: >-",
             "      echo ${{ github.ref_name }}",
+            "  - run: echo ${{ github.head_ref }}",
         ]
     )
     hits = [number for number, line in run_script_lines(sample) if CALLER_CHOSEN.search(line)]
-    assert hits == [2, 9, 12]
+    assert hits == [2, 9, 12, 13]
 
 
 def test_run_steps_take_caller_chosen_values_from_the_environment():
