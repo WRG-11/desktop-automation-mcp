@@ -29,7 +29,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install build tooling
-        run: python -m pip install --upgrade pip build
+        # Pinned by hand: the job checks out the tag being released, so a pin
+        # kept in a repository file would be missing for older tags.
+        run: python -m pip install build==1.6.1
       - name: Verify tag, package version, and changelog agree
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}

@@ -13,7 +13,7 @@ All notable user-visible changes are recorded here. This project follows
   workflow.
 - `Release provenance` now builds in a job without signing permissions and
   attests in a second job that runs no shell steps, so installed build tooling
-  can no longer request the signing token.
+  can no longer request the signing token. The build tool is pinned there.
 - `resolve_coordinate_profile_point` now requires the `observe` permission
   and checks it before opening the file. It required none, so a server with
   no policy at all still read any path a client named: the error told a

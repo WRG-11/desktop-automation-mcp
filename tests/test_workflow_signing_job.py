@@ -63,3 +63,11 @@ def test_release_attests_what_the_build_job_uploaded():
     assert re.search(r"(?m)^    needs: build$", attest)
     assert re.search(r"download-artifact@.*\n\s+with:\n\s+name: (.+)", attest).group(1) == name
     assert "path: dist/" in attest and 'subject-path: "dist/*"' in attest
+
+
+def test_release_installs_only_pinned_tools():
+    release = next(p for p in WORKFLOWS if p.name == "release-provenance.yml")
+    installs = re.findall(r"pip install ([^\n]+)", release.read_text(encoding="utf-8"))
+    assert installs, "no install line found: the check would pass without measuring"
+    loose = [w for line in installs for w in line.split() if not w.startswith("-") and "==" not in w]
+    assert loose == []
