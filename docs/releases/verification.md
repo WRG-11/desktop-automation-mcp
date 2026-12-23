@@ -13,7 +13,8 @@ failed/incomplete PR.
 Pushing a matching `vX.Y.Z` tag runs the release-provenance workflow. It
 builds the source and wheel distributions, rejects a mismatch between the tag,
 `pyproject.toml`, and `CHANGELOG.md`, and creates a GitHub build-provenance
-attestation for the distributions. Consumers can verify a downloaded artifact
+attestation for the distributions. Building and attesting are separate jobs:
+only the second one holds the signing permission. Consumers can verify a downloaded artifact
 with `gh attestation verify <artifact> -R WRG-11/desktop-automation-mcp`.
 
 A tag does **not** publish to PyPI or mutate the GitHub Release. Publishing is
