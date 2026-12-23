@@ -6,9 +6,12 @@ dispatch input written there becomes part of the command. Pass such values throu
 """
 
 import re
+import unittest
 from pathlib import Path
 
-WORKFLOWS = sorted((Path(__file__).resolve().parents[1] / ".github" / "workflows").glob("*.y*ml"))
+WORKFLOWS = sorted(
+    (Path(__file__).resolve().parents[1] / ".github" / "workflows").glob("*.y*ml")
+)
 CALLER_CHOSEN = re.compile(
     r"\$\{\{[^}]*\b(inputs\.|github\.event\.|github\.head_ref\b|github\.ref_name\b)[^}]*\}\}"
 )
@@ -36,37 +39,45 @@ def run_script_lines(text):
             yield number, value
 
 
-def test_scanner_reads_inline_and_block_scripts_but_not_env():
-    sample = "\n".join(
-        [
-            "steps:",
-            "  - run: echo ${{ inputs.a }}",
-            "  - name: block",
-            "    env:",
-            "      SAFE: ${{ inputs.b }}",
-            "    run: |",
-            "      echo start",
-            "",
-            "      echo ${{ github.event.release.tag_name }}",
-            "    shell: ${{ inputs.c }}",
-            "  - run: >-",
-            "      echo ${{ github.ref_name }}",
-            "  - run: echo ${{ github.head_ref }}",
-            "  - run: |",
-            "      echo done",
-            "    shell: ${{ inputs.d }}",
+class WorkflowRunInputsTests(unittest.TestCase):
+    def test_scanner_reads_inline_and_block_scripts_but_not_env(self):
+        sample = "\n".join(
+            [
+                "steps:",
+                "  - run: echo ${{ inputs.a }}",
+                "  - name: block",
+                "    env:",
+                "      SAFE: ${{ inputs.b }}",
+                "    run: |",
+                "      echo start",
+                "",
+                "      echo ${{ github.event.release.tag_name }}",
+                "    shell: ${{ inputs.c }}",
+                "  - run: >-",
+                "      echo ${{ github.ref_name }}",
+                "  - run: echo ${{ github.head_ref }}",
+                "  - run: |",
+                "      echo done",
+                "    shell: ${{ inputs.d }}",
+            ]
+        )
+        hits = [
+            number
+            for number, line in run_script_lines(sample)
+            if CALLER_CHOSEN.search(line)
         ]
-    )
-    hits = [number for number, line in run_script_lines(sample) if CALLER_CHOSEN.search(line)]
-    assert hits == [2, 9, 12, 13]
+        assert hits == [2, 9, 12, 13]
+
+    def test_run_steps_take_caller_chosen_values_from_the_environment(self):
+        assert WORKFLOWS, "no workflow files found"
+        hits = [
+            f"{path.name}:{number}: {line}"
+            for path in WORKFLOWS
+            for number, line in run_script_lines(path.read_text(encoding="utf-8"))
+            if CALLER_CHOSEN.search(line)
+        ]
+        assert hits == []
 
 
-def test_run_steps_take_caller_chosen_values_from_the_environment():
-    assert WORKFLOWS, "no workflow files found"
-    hits = [
-        f"{path.name}:{number}: {line}"
-        for path in WORKFLOWS
-        for number, line in run_script_lines(path.read_text(encoding="utf-8"))
-        if CALLER_CHOSEN.search(line)
-    ]
-    assert hits == []
+if __name__ == "__main__":
+    unittest.main()
