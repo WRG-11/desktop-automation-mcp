@@ -27,6 +27,9 @@ All notable user-visible changes are recorded here. This project follows
 
 ### Changed
 
+- The README says who the server is for and that it is an early release that is
+  not on PyPI, names the file the quick start validates, and says where to ask
+  for help.
 - A missing or unreadable policy file reaches the client again as
   `policy file not found (<name>)` or `could not read policy file (<name>)`.
   Under MCP 2.x both had become a bare `Error executing tool <name>`. The new

@@ -9,6 +9,10 @@
 An MCP server that lets a client look at and operate the Windows application windows you
 name in a policy file, and refuses everything else. Windows only, Python 3.12 or newer.
 
+For people who want an MCP client to work in one known Windows application without handing
+it the whole desktop. Early release (0.x), not on PyPI:
+[install it from a checkout](#quick-start).
+
 A policy names one application and the action classes it may receive. This one allows
 typing into Notepad and closing it, and marks both as needing a confirmation token:
 
@@ -87,7 +91,8 @@ Flash content in Ruffle) through versioned, hash-verified coordinate profiles.
    ```
 
 2. **Write a policy** for one application with only the actions you need.
-   This one allows looking at Notepad and nothing more:
+   This one, saved as `notepad-observe.yaml`, allows looking at Notepad and
+   nothing more:
 
    ```yaml
    application:
@@ -239,12 +244,26 @@ Chaos scenarios (`tests/test_chaos.py`) run the real `target.py`,
 `visibility.py` and `server.py` functions against shared fake Win32 state
 (`tests/fake_platform.py`); `tests/test_server.py` keeps its own mock pattern.
 
-## Contributing and security
+## Help, contributing and security
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report
-vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in a
-public issue. For questions, see [SUPPORT.md](SUPPORT.md).
+Questions and bugs go to a public issue; [SUPPORT.md](SUPPORT.md) says what to
+leave out of it. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull
+request. Report vulnerabilities privately as described in
+[SECURITY.md](SECURITY.md), not in a public issue.
 
 ## License
 
 [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
+
+## Related projects
+
+- [wrg-sigma-rules](https://github.com/WRG-11/wrg-sigma-rules): Sigma rules for ransomware, threat
+  actors and AI/LLM vulnerabilities, with an MCP server that validates and converts them
+- [mcp-objauthz-lab](https://github.com/WRG-11/mcp-objauthz-lab): a vulnerable-by-design MCP
+  server for practising object-level authorization bugs, with Semgrep rules that look for them
+- [osint-trust-envelope](https://github.com/WRG-11/osint-trust-envelope): a Python library that limits
+  how confident an OSINT result is allowed to look, by source type
+- [devguard-scan](https://github.com/WRG-11/devguard-scan): a secret scanner for the browser, the
+  command line and CI
+- [ai-security-toolkit](https://github.com/WRG-11/ai-security-toolkit): a prompt injection detector, an
+  LLM scanner and an LLM firewall in standard-library Python, with two vulnerable labs
