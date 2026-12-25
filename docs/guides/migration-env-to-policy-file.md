@@ -18,7 +18,7 @@ separately below).
 ## Switching to the file: single step
 
 ```powershell
-$env:DESKTOP_AUTOMATION_POLICY_FILE = "C:\yol\ruffle-policy.yaml"
+$env:DESKTOP_AUTOMATION_POLICY_FILE = "C:\path\to\ruffle-policy.yaml"
 ```
 
 The moment this variable is set, all subsequent actions in the same MCP

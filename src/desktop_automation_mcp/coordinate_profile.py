@@ -40,7 +40,7 @@ Design decisions (no silent assumptions):
 - `live_reference_image_bytes=None` means "size gate only": returns
   `(True, ...)` with the reason EXPLICITLY noting the hash check was
   skipped. Rationale: the signature marks the bytes as conditional
-  ("verilirse"); refusing outright would make the None path useless,
+  ("if given"); refusing outright would make the None path useless,
   while silently treating it as a full match would lie. The reason
   string carries the caveat, so no caller can mistake it for a full
   verification.
