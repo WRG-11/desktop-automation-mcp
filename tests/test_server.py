@@ -1125,10 +1125,10 @@ class FocusModeOptInTests(unittest.TestCase):
             self.assertEqual(policy._focus_mode(), policy.FOCUS_MODE_PASSIVE)
 
     def test_unrecognized_focus_mode_value_fails_closed_not_silently_active(self):
-        # A typo or a truthy-looking value ("true", "1", "aktif") must NOT be
+        # A typo or a truthy-looking value ("true", "1", "active") must NOT be
         # silently treated as activate - that would defeat the opt-in
         # contract. It must raise, never fall through to either mode.
-        for bad_value in ("true", "1", "aktif", "Activated"):
+        for bad_value in ("true", "1", "active", "Activated"):
             with patch.dict(os.environ, {"DESKTOP_AUTOMATION_FOCUS_MODE": bad_value}):
                 with self.assertRaises(ValueError):
                     policy._focus_mode()
