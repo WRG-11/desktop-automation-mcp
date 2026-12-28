@@ -61,7 +61,7 @@ class InterruptedInputReportTests(unittest.TestCase):
         env.update(
             DESKTOP_AUTOMATION_ALLOWED_TITLES="*Interrupted*",
             DESKTOP_AUTOMATION_ALLOWED_PROCESS_PATHS=EXE,
-            DESKTOP_AUTOMATION_ALLOWED_ACTIONS="text,key,drag",
+            DESKTOP_AUTOMATION_ALLOWED_ACTIONS="text,key,drag,click",
         )
         if text_mode:
             env["DESKTOP_AUTOMATION_TEXT_MODE"] = text_mode
@@ -140,6 +140,10 @@ class InterruptedInputReportTests(unittest.TestCase):
             confirmation_token="tok",
         )
 
+    @staticmethod
+    def _double_click():
+        return server.double_click_window(hwnd=HWND, x=10, y=10)
+
     # -- interrupted after input started ---------------------------------
     def test_text_interrupted_midway(self):
         for change, error_type in INTERRUPTIONS:
@@ -182,7 +186,34 @@ class InterruptedInputReportTests(unittest.TestCase):
                 self.assertEqual(len(fake.mouse_events), emitted + released)
                 self.doCleanups()
 
+    def test_double_click_interrupted_after_the_first_click(self):
+        # Mouse events in order: cursor move, first down, first up, second
+        # down, second up. The last check sits between the two clicks.
+        for change, error_type in INTERRUPTIONS:
+            with self.subTest(error=error_type.__name__):
+                fake = self._start()
+                self._after_calls(fake, "mouse_event", 3, change)
+                report = self._refused(error_type, self._double_click)
+                self._assert_interrupted(*report)
+                self.assertEqual(
+                    fake.mouse_events,
+                    [
+                        server.MOUSEEVENTF_MOVE,
+                        server.MOUSEEVENTF_LEFTDOWN,
+                        server.MOUSEEVENTF_LEFTUP,
+                    ],
+                )
+                self.doCleanups()
+
     # -- refused before any input ----------------------------------------
+    def test_double_click_refused_before_the_first_click(self):
+        # Moving the cursor is not counted as input for the click tools.
+        fake = self._start()
+        self._after_calls(fake, "mouse_event", 1, _lose_foreground)
+        report = self._refused(errors.TargetNotForegroundError, self._double_click)
+        self._assert_nothing_sent(*report)
+        self.assertEqual(fake.mouse_events, [server.MOUSEEVENTF_MOVE])
+
     def test_refusal_before_the_first_event_still_says_nothing_was_sent(self):
         for name, text_mode, call in (
             ("text", None, self._text),

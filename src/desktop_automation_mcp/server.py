@@ -1785,16 +1785,22 @@ def _move_cursor_into_window(target: TargetSnapshot, x: int, y: int) -> None:
 
 
 def _press_release(
-    target: TargetSnapshot, down_flag: int, up_flag: int, *, hold_s: float = 0.05
+    target: TargetSnapshot,
+    down_flag: int,
+    up_flag: int,
+    *,
+    hold_s: float = 0.05,
+    input_started: bool = False,
 ) -> None:
     """Emit one mouse-button press+release with a guaranteed release.
 
     A `finally` releases the button even if the target disappears or Win32
     raises after button-down — every caller (`click_window`,
     `double_click_window`, `right_click_window`) shares this one release
-    path so none of them can accidentally omit it.
+    path so none of them can accidentally omit it. `input_started=True`
+    marks a press that follows an earlier click of the same action.
     """
-    _verify_action_target(target)
+    _verify_action_target(target, input_started=input_started)
     pressed = False
     try:
         _user32().mouse_event(down_flag, 0, 0, 0, 0)
@@ -1854,7 +1860,9 @@ def double_click_window(
         time.sleep(0.15)
         _press_release(target, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)
         time.sleep(DOUBLE_CLICK_GAP_S)
-        _press_release(target, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)
+        _press_release(
+            target, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, input_started=True
+        )
         return (
             f"Double-clicked: window-relative ({x}, {y}), hwnd={target.hwnd}, "
             f"correlation_id={correlation_id}."
