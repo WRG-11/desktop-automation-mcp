@@ -647,7 +647,13 @@ def _execute_guarded_action(
             correlation_id=correlation_id,
             policy_id=_policy_id(),
             action_type=action,
-            outcome=OUTCOME_DENIED,
+            # A refusal after the first input event is not a clean denial:
+            # part of the action already reached the window.
+            outcome=(
+                OUTCOME_ERROR
+                if getattr(exc, "input_started", False)
+                else OUTCOME_DENIED
+            ),
             duration_ms=int((time.perf_counter() - start) * 1000),
             denial_reason=str(exc),
             operation=operation,
@@ -1779,16 +1785,22 @@ def _move_cursor_into_window(target: TargetSnapshot, x: int, y: int) -> None:
 
 
 def _press_release(
-    target: TargetSnapshot, down_flag: int, up_flag: int, *, hold_s: float = 0.05
+    target: TargetSnapshot,
+    down_flag: int,
+    up_flag: int,
+    *,
+    hold_s: float = 0.05,
+    input_started: bool = False,
 ) -> None:
     """Emit one mouse-button press+release with a guaranteed release.
 
     A `finally` releases the button even if the target disappears or Win32
     raises after button-down — every caller (`click_window`,
     `double_click_window`, `right_click_window`) shares this one release
-    path so none of them can accidentally omit it.
+    path so none of them can accidentally omit it. `input_started=True`
+    marks a press that follows an earlier click of the same action.
     """
-    _verify_action_target(target)
+    _verify_action_target(target, input_started=input_started)
     pressed = False
     try:
         _user32().mouse_event(down_flag, 0, 0, 0, 0)
@@ -1848,7 +1860,9 @@ def double_click_window(
         time.sleep(0.15)
         _press_release(target, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)
         time.sleep(DOUBLE_CLICK_GAP_S)
-        _press_release(target, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)
+        _press_release(
+            target, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, input_started=True
+        )
         return (
             f"Double-clicked: window-relative ({x}, {y}), hwnd={target.hwnd}, "
             f"correlation_id={correlation_id}."
@@ -2028,19 +2042,20 @@ def drag_window(
         time.sleep(0.15)
         mouse_down = False
         try:
-            _verify_action_target(target)
+            # The cursor move above was already an input event.
+            _verify_action_target(target, input_started=True)
             _user32().mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
             mouse_down = True
             time.sleep(0.05)
             legs = [("a path point", point) for point in waypoint_abs]
             legs.append(("the end position", end_abs))
             for label, point in legs:
-                _verify_action_target(target)
+                _verify_action_target(target, input_started=True)
                 if not _user32().SetCursorPos(*point):
                     raise PlatformError(f"Could not move the mouse to {label}.")
                 _user32().mouse_event(MOUSEEVENTF_MOVE, 0, 0, 0, 0)
                 time.sleep(0.15)
-            _verify_action_target(target)
+            _verify_action_target(target, input_started=True)
         finally:
             # Never leave the physical mouse button held if the target disappears
             # or an unexpected Win32 failure occurs mid-drag.
@@ -2106,8 +2121,8 @@ def send_text(
                 f"was not verified ({len(text)} characters), hwnd={target.hwnd}, "
                 f"correlation_id={correlation_id}."
             )
-        for char in text:
-            _verify_action_target(target)
+        for index, char in enumerate(text):
+            _verify_action_target(target, input_started=index > 0)
             if not _user32().PostMessageW(target.hwnd, WM_CHAR, ord(char), 0):
                 raise PlatformError("Could not send the WM_CHAR text event.")
             time.sleep(0.01)
@@ -2270,8 +2285,8 @@ def send_key_sequence(
         _require_confirmation_token(ACTION_KEY, confirmation_token, target)
         pressed: list[int] = []
         try:
-            for key_code, modifier_codes, _label in plan:
-                _verify_action_target(target)
+            for index, (key_code, modifier_codes, _label) in enumerate(plan):
+                _verify_action_target(target, input_started=index > 0)
                 step_pressed: list[int] = []
                 try:
                     for code in (*modifier_codes, key_code):

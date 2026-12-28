@@ -25,6 +25,20 @@ All notable user-visible changes are recorded here. This project follows
   already do. The message no longer contains the directory or anything read
   from the file, and the chained exception that carried the path is dropped.
 
+### Fixed
+
+- `send_text` (both text modes), `send_key_sequence`, `drag_window` and
+  `double_click_window` (after its first click) no longer report
+  "no action was sent" when the target is lost partway through.
+  The message now says that part of the input may already have been sent and
+  not to retry blindly, and the audit outcome is `error` instead of `denied`.
+  A refusal before the first input event keeps its message and `denied`. The
+  error categories are unchanged, and the remaining input is still not sent.
+- A JSON policy file with an integer too long for Python to convert is now
+  refused as an unparsable policy, like any other malformed file. It used to
+  raise a bare `ValueError`, which reached the client only as a generic tool
+  failure and, if the file changed mid-action, was audited as `denied`.
+
 ### Changed
 
 - The README says who the server is for and that it is an early release that is
