@@ -423,6 +423,10 @@ def read_policy_document(path: str | Path) -> dict:
         raise
     except json.JSONDecodeError:
         parsed = None
+    except ValueError as exc:
+        # Valid JSON that Python refuses to convert, such as an integer with
+        # more digits than `int()` accepts.
+        raise PolicyParseError(f"{candidate}: JSON value error: {exc}") from exc
     else:
         if not isinstance(parsed, dict):
             raise PolicyParseError(

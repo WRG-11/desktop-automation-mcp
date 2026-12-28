@@ -9,8 +9,10 @@ Real `server.py`/`input_.py`/`visibility.py` code runs; only the Win32 layer
 is faked via `fake_platform.py`.
 """
 
+import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -204,6 +206,32 @@ class InterruptedInputReportTests(unittest.TestCase):
                     ],
                 )
                 self.doCleanups()
+
+    def test_text_interrupted_by_an_unparsable_policy_number(self):
+        # The policy file is re-read at every check, so an edit can land
+        # between two characters.
+        fake = self._start()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        policy_file = Path(folder.name) / "policy.json"
+        policy = {
+            "application": {
+                "executable_path": EXE,
+                "title_patterns": ["*Interrupted*"],
+                "allowed_actions": ["text"],
+            }
+        }
+        policy_file.write_text(json.dumps(policy), encoding="utf-8")
+        for name in ("TITLES", "PROCESS_PATHS", "ACTIONS"):
+            del os.environ[f"DESKTOP_AUTOMATION_ALLOWED_{name}"]
+        os.environ["DESKTOP_AUTOMATION_POLICY_FILE"] = str(policy_file)
+        too_long = '{"application": ' + "9" * 5000 + "}"
+        fake.after_sends(
+            2, lambda _: policy_file.write_text(too_long, encoding="utf-8")
+        )
+        report = self._refused(errors.TargetStaleError, self._text)
+        self._assert_interrupted(*report)
+        self.assertEqual(len(fake.sendinput_calls), 2)
 
     # -- refused before any input ----------------------------------------
     def test_double_click_refused_before_the_first_click(self):

@@ -34,6 +34,10 @@ All notable user-visible changes are recorded here. This project follows
   not to retry blindly, and the audit outcome is `error` instead of `denied`.
   A refusal before the first input event keeps its message and `denied`. The
   error categories are unchanged, and the remaining input is still not sent.
+- A JSON policy file with an integer too long for Python to convert is now
+  refused as an unparsable policy, like any other malformed file. It used to
+  raise a bare `ValueError`, which reached the client only as a generic tool
+  failure and, if the file changed mid-action, was audited as `denied`.
 
 ### Changed
 
