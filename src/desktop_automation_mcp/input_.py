@@ -145,8 +145,8 @@ def _utf16_code_units(text: str) -> list[int]:
 
 def _send_unicode_text(target: TargetSnapshot, text: str) -> None:
     """Send verified Unicode input without moving the shared mouse cursor."""
-    for unit in _utf16_code_units(text):
-        _verify_action_target(target)
+    for index, unit in enumerate(_utf16_code_units(text)):
+        _verify_action_target(target, input_started=index > 0)
         key_down = False
         try:
             _send_unicode_unit(unit)

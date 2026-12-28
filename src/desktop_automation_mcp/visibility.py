@@ -35,6 +35,12 @@ from .target import TargetSnapshot, _current_window_snapshot, _window_rect
 FOCUS_SETTLE_DELAY_S = 0.05
 FOCUS_RETRIES = 40
 
+_NOTHING_SENT = "no action was sent."
+_INPUT_INTERRUPTED = (
+    "the action was interrupted: part of the input may already have been sent. "
+    "Check the target and do not retry blindly."
+)
+
 
 def _user32():
     return get_win32_adapter().user32
@@ -112,8 +118,25 @@ def _verify_observable(hwnd: int) -> None:
         )
 
 
+def _target_refusal(
+    error_type: type[RuntimeError], reason: str, input_started: bool
+) -> RuntimeError:
+    """Build a refusal that is truthful about input already emitted.
+
+    `input_started` is also set on the exception so the shared executor can
+    audit an interrupted action as an error instead of a denial.
+    """
+    outcome = _INPUT_INTERRUPTED if input_started else _NOTHING_SENT
+    refusal = error_type(f"{reason}; {outcome}")
+    refusal.input_started = input_started
+    return refusal
+
+
 def _verify_action_target(
-    target: TargetSnapshot, *, require_foreground: bool = True
+    target: TargetSnapshot,
+    *,
+    require_foreground: bool = True,
+    input_started: bool = False,
 ) -> None:
     """Rebind the HWND immediately before an effect is emitted.
 
@@ -138,6 +161,10 @@ def _verify_action_target(
     not steal keyboard focus, so those tools may observe a window the
     operator has not brought to the front. Occlusion is still checked in
     both modes — a covered window is never observable or actionable.
+
+    A caller that re-verifies between input events passes `input_started=True`
+    once it has emitted the first one: events cannot be un-sent, so the
+    refusal must then not claim that nothing was sent.
     """
     hwnd = target.hwnd
     current = _current_window_snapshot(hwnd)
@@ -146,19 +173,23 @@ def _verify_action_target(
         or current.pid != target.pid
         or (current.process_started_at != target.process_started_at)
     ):
-        raise TargetStaleError(
+        raise _target_refusal(
+            TargetStaleError,
             "Could not verify target identity at the moment of the action "
-            "(window closed, moved outside policy, or HWND/PID reused); "
-            "no action was sent."
+            "(window closed, moved outside policy, or HWND/PID reused)",
+            input_started,
         )
     if require_foreground and _user32().GetForegroundWindow() != hwnd:
-        raise TargetNotForegroundError(
-            "Target is not foreground at the moment of the action; no action was sent."
+        raise _target_refusal(
+            TargetNotForegroundError,
+            "Target is not foreground at the moment of the action",
+            input_started,
         )
     if not _is_visibly_on_top(hwnd):
-        raise TargetOccludedError(
-            "Another window is covering the target at the moment of the action; "
-            "no action was sent."
+        raise _target_refusal(
+            TargetOccludedError,
+            "Another window is covering the target at the moment of the action",
+            input_started,
         )
 
 

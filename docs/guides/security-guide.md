@@ -129,6 +129,10 @@ Per the `schema/audit_event.schema.json` design, the record kept for each
 action is: `timestamp`, `correlation_id`, `policy_id`, `action_type`,
 `outcome`, (`denied`/`error` only) `denial_reason`, `duration_ms`, and the
 optional `target_identity` (`hwnd`/`pid`/`process_started_at`).
+For `send_text`, `send_key_sequence` and `drag_window`, `denied` means that no
+input was sent. When one of them loses its target partway, the remaining input
+is not sent and the outcome is `error`: part of the input may already have
+reached the window, so check it before retrying.
 DELIBERATELY not stored: window image, typed/visible text, and window
 title. Because the schema uses root-level `additionalProperties: false`, if
 someone later accidentally adds a sensitive field such as

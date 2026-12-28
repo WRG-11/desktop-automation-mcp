@@ -25,6 +25,15 @@ All notable user-visible changes are recorded here. This project follows
   already do. The message no longer contains the directory or anything read
   from the file, and the chained exception that carried the path is dropped.
 
+### Fixed
+
+- `send_text` (both text modes), `send_key_sequence` and `drag_window` no
+  longer report "no action was sent" when the target is lost partway through.
+  The message now says that part of the input may already have been sent and
+  not to retry blindly, and the audit outcome is `error` instead of `denied`.
+  A refusal before the first input event keeps its message and `denied`. The
+  error categories are unchanged, and the remaining input is still not sent.
+
 ### Changed
 
 - The README says who the server is for and that it is an early release that is
